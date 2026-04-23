@@ -44,17 +44,17 @@ Fortress Flow sits where those three clusters meet — intentionally:
 One-line install from a GitHub release — downloads the right binary, offers to install Ollama and pull the recommended model, flags if port 27489 is busy:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/bruchmann-tec/fortress-flow/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/conradBruchmann/fortress-flow/main/install.sh | bash
 ```
 
 Override defaults with env vars: `FF_VERSION=v0.1.0`, `FF_INSTALL_DIR=~/.local/bin`, `FF_SKIP_DEPS=1`, `FF_NO_MODEL=1`. Read the script first if you're security-conscious: [`install.sh`](./install.sh).
 
-Windows: installer script is planned — for now use the manual build below or grab a pre-built `.exe` from [Releases](https://github.com/bruchmann-tec/fortress-flow/releases).
+Windows: installer script is planned — for now use the manual build below or grab a pre-built `.exe` from [Releases](https://github.com/conradBruchmann/fortress-flow/releases).
 
 ### Build from source
 
 ```sh
-git clone https://github.com/bruchmann-tec/fortress-flow.git
+git clone https://github.com/conradBruchmann/fortress-flow.git
 cd fortress-flow/frontend && npm install && npm run build && cd ..
 cargo build --release
 ./target/release/fortress-flow

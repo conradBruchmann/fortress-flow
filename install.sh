@@ -3,7 +3,7 @@
 # Fortress Flow installer (macOS + Linux)
 #
 # One-liner:
-#   curl -fsSL https://raw.githubusercontent.com/bruchmann-tec/fortress-flow/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/conradBruchmann/fortress-flow/main/install.sh | bash
 #
 # Environment overrides:
 #   FF_VERSION       release tag to install (default: latest)
@@ -14,7 +14,7 @@
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
-REPO="bruchmann-tec/fortress-flow"
+REPO="conradBruchmann/fortress-flow"
 VERSION="${FF_VERSION:-latest}"
 BIN_NAME="fortress-flow"
 RECOMMENDED_MODEL="qwen3-coder:30b"

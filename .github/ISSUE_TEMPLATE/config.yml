@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: General discussion / showcase
-    url: https://github.com/bruchmann-tec/fortress-flow/discussions
+    url: https://github.com/conradBruchmann/fortress-flow/discussions
     about: Questions, workflow showcases, or anything that isn't clearly a bug or feature request.
   - name: Security disclosure
-    url: mailto:info@bruchmann-tec.com
+    url: mailto:service@bruchmann-tec.com
     about: Please do NOT open a public issue for security vulnerabilities — email us directly.

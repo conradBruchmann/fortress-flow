@@ -11,7 +11,7 @@ Thanks for your interest. A few notes that save everyone time.
 ## Local setup
 
 ```sh
-git clone https://github.com/bruchmann-tec/fortress-flow.git
+git clone https://github.com/conradBruchmann/fortress-flow.git
 cd fortress-flow
 cd frontend && npm install && cd ..
 cargo build

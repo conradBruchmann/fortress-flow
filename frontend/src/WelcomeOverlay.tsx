@@ -97,7 +97,7 @@ export default function WelcomeOverlay({
             onClick={() => {
               dismiss();
               window.open(
-                "https://github.com/bruchmann-tec/fortress-flow/blob/main/README.md",
+                "https://github.com/conradBruchmann/fortress-flow/blob/main/README.md",
                 "_blank",
                 "noopener,noreferrer",
               );
