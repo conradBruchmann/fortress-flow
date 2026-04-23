@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in Fortress Flow doesn't work as expected.
+title: "[bug] "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug. A short clear repro is worth more than a long description.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Error message, unexpected output, or the behavior you observed.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the server with `cargo run -p ff-server`
+        2. Open http://127.0.0.1:27489
+        3. Click …
+        4. …
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Fortress Flow version
+      description: Git commit SHA or release tag.
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "macOS 14.5 · Rust 1.82 · Ollama 0.5.12 · Node 20.x"
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: |
+        Server log with `RUST_LOG=info,ff_server=debug` if available.
+        Trim anything sensitive — credentials, tokens, private data.
+      render: shell
+    validations:
+      required: false

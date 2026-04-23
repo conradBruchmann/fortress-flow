@@ -1,0 +1,57 @@
+{
+  "name": "rag-query",
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "trigger.manual",
+      "config": {}
+    },
+    {
+      "id": "embed_question",
+      "kind": "llm.embed",
+      "config": {
+        "model": "nomic-embed-text",
+        "prefix": "search_query: "
+      }
+    },
+    {
+      "id": "retrieve",
+      "kind": "vector.query",
+      "config": {
+        "collection": "knowledge",
+        "top_k": 5
+      }
+    },
+    {
+      "id": "build_prompt",
+      "kind": "template",
+      "config": {
+        "template": "Answer the user's question using ONLY the context below. If the context doesn't contain the answer, say so.\n\n--- CONTEXT ---\n{% for r in inputs.retrieve.results %}[{{ r.id }}, similarity {{ r.similarity }}]\n{{ r.source_text }}\n\n{% endfor %}--- END CONTEXT ---\n\nAnswer concisely."
+      }
+    },
+    {
+      "id": "answer",
+      "kind": "llm.stream",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "prompt": "",
+        "include_input": true
+      }
+    },
+    {
+      "id": "log_answer",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "RAG query complete. See the `answer` node's streamed output."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "start", "to": "embed_question" },
+    { "from": "embed_question", "to": "retrieve" },
+    { "from": "retrieve", "to": "build_prompt" },
+    { "from": "build_prompt", "to": "answer" },
+    { "from": "answer", "to": "log_answer" }
+  ]
+}

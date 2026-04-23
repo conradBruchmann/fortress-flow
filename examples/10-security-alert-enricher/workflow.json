@@ -1,0 +1,49 @@
+{
+  "name": "security-alert-enricher",
+  "nodes": [
+    {
+      "id": "alert_hook",
+      "kind": "trigger.webhook",
+      "config": {
+        "token": "REPLACE_WITH_32_CHAR_RANDOM_TOKEN",
+        "description": "Receives alerts from Sentry / Grafana / Prometheus Alertmanager / Falco etc.",
+        "verify_signature": {
+          "secret": "REPLACE_WITH_ALERT_SOURCE_SECRET",
+          "header": "X-Webhook-Signature",
+          "algorithm": "sha256",
+          "prefix": ""
+        }
+      }
+    },
+    {
+      "id": "extract_alert",
+      "kind": "transform",
+      "config": {
+        "expression": ".body | {title: (.title // .alert.title // \"unknown\"), severity: (.severity // .level // \"unknown\"), service: (.service // .labels.service // \"unknown\"), message: (.message // .description // .annotations.description // \"\"), raw: .}"
+      }
+    },
+    {
+      "id": "enrich",
+      "kind": "llm.call",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You are a seasoned SecOps engineer on pager duty. Given a raw alert, produce a triage note with: (1) a one-sentence plain-English description for a tired human, (2) 2-3 likely root causes ordered by probability, (3) the single most useful command or log query to run first. Keep it tight — this will land in Slack.",
+        "prompt": "Incoming alert:",
+        "include_input": true
+      }
+    },
+    {
+      "id": "notify",
+      "kind": "log",
+      "config": {
+        "level": "warn",
+        "message": "Enriched alert ready: {{ inputs.enrich.content | truncate(120) }}  See README for how to POST the enrichment to Slack / PagerDuty / Opsgenie with a templated body."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "alert_hook", "to": "extract_alert" },
+    { "from": "extract_alert", "to": "enrich" },
+    { "from": "enrich", "to": "notify" }
+  ]
+}

@@ -1,0 +1,46 @@
+name: Feature request
+description: Suggest a new node, integration, or UI capability.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: |
+        Describe the concrete workflow you wish you could build today but can't.
+        "I want Fortress Flow to be able to X, so that I can Y."
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What do you have in mind?
+      description: |
+        A sketch, rough DAG, or reference to an existing tool that does something similar.
+        Fine to leave empty if you just want to raise the problem.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which area does this touch?
+      options:
+        - New node (trigger / action / data / LLM / vector)
+        - UI / graph editor
+        - Planner / LLM prompt engineering
+        - CLI / deployment / packaging
+        - Documentation / examples
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Links, prior art, willingness to contribute a PR, …
+    validations:
+      required: false

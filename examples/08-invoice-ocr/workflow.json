@@ -1,0 +1,50 @@
+{
+  "name": "invoice-ocr",
+  "nodes": [
+    {
+      "id": "watch_invoices",
+      "kind": "trigger.filewatch",
+      "config": {
+        "path": "~/Invoices",
+        "glob": "*.pdf",
+        "debounce_ms": 500
+      }
+    },
+    {
+      "id": "ocr",
+      "kind": "shell.exec",
+      "config": {
+        "command": "latest=$(ls -t ~/Invoices/*.pdf 2>/dev/null | head -1); [ -f \"$latest\" ] && pdftotext \"$latest\" -",
+        "description": "Extract text from the newest invoice PDF",
+        "image": "ff-sandbox-pdf",
+        "timeout_secs": 30,
+        "memory_mb": 256,
+        "network": false
+      }
+    },
+    {
+      "id": "extract_fields",
+      "kind": "llm.call",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You extract structured data from German / European invoices. Respond with a single JSON object matching this exact schema: {\"vendor\": string, \"invoice_number\": string, \"invoice_date\": \"YYYY-MM-DD\", \"due_date\": \"YYYY-MM-DD\" | null, \"total_net\": number, \"total_gross\": number, \"currency\": \"EUR\" | \"USD\" | string, \"vat_rate\": number | null, \"line_items\": [{\"description\": string, \"quantity\": number, \"unit_price\": number}]}. Use null for any field that isn't present.",
+        "prompt": "Extract the structured data from the invoice text:",
+        "format": "json",
+        "include_input": true
+      }
+    },
+    {
+      "id": "post_to_accounting",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "Invoice parsed. To POST to DATEV / Lexware / Sage / Xero: add an http.request with a templated body (see README — body leaves support {{ inputs.extract_fields.content.* }} placeholders)."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "watch_invoices", "to": "ocr" },
+    { "from": "ocr", "to": "extract_fields" },
+    { "from": "extract_fields", "to": "post_to_accounting" }
+  ]
+}

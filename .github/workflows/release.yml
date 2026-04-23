@@ -1,0 +1,117 @@
+name: Release
+
+# Fires when a git tag like `v0.1.0` is pushed. Builds a multi-platform set
+# of binaries (macOS x86_64 / arm64, Linux x86_64 / aarch64) with the
+# frontend embedded via rust-embed, then attaches tarballs to the
+# auto-created GitHub Release.
+#
+# The `install.sh` at the repo root points at these assets with the naming
+# convention `fortress-flow-<target-triple>.tar.gz`.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: short
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-apple-darwin
+            os: macos-13
+          - target: aarch64-apple-darwin
+            os: macos-14
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-latest
+            linker: aarch64-linux-gnu-gcc
+            apt: gcc-aarch64-linux-gnu
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cross-compilation toolchain
+        if: matrix.apt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ${{ matrix.apt }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo + target
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend (embedded into the binary)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build release binary
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: ${{ matrix.linker }}
+        run: |
+          cargo build --release --target ${{ matrix.target }} -p ff-server
+
+      - name: Package tarball
+        shell: bash
+        run: |
+          mkdir -p staging
+          BIN=target/${{ matrix.target }}/release/fortress-flow
+          cp "$BIN" staging/fortress-flow
+          cp README.md LICENSE staging/
+          cd staging
+          tar -czf "../fortress-flow-${{ matrix.target }}.tar.gz" .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fortress-flow-${{ matrix.target }}
+          path: fortress-flow-${{ matrix.target }}.tar.gz
+          retention-days: 7
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Flatten artifacts
+        run: |
+          mkdir -p dist
+          find artifacts -name "fortress-flow-*.tar.gz" -exec cp {} dist/ \;
+          ls -la dist
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          draft: false

@@ -1,0 +1,21 @@
+target/
+**/node_modules/
+frontend/dist/
+!frontend/dist/.gitkeep
+.DS_Store
+*.log
+.env
+.env.local
+
+# Playwright / screencast artefacts — regenerated on demand.
+e2e/output/
+e2e/test-results/
+e2e/playwright-report/
+
+# Local-only working notes and review artefacts (not part of the repo).
+tasks/
+Zusammenfassung.md
+
+# Criterion benchmarking artefacts (HTML reports under target/criterion/).
+# Already covered by target/, kept here for clarity.
+frontend/tsconfig.tsbuildinfo

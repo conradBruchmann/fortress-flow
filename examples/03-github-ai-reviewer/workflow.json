@@ -1,0 +1,65 @@
+{
+  "name": "github-ai-reviewer",
+  "nodes": [
+    {
+      "id": "pr_webhook",
+      "kind": "trigger.webhook",
+      "config": {
+        "token": "REPLACE_WITH_32_CHAR_RANDOM_SECRET",
+        "description": "Receives GitHub pull_request events (opened / synchronize).",
+        "verify_signature": {
+          "secret": "REPLACE_WITH_GITHUB_WEBHOOK_SECRET",
+          "header": "X-Hub-Signature-256",
+          "algorithm": "sha256",
+          "prefix": "sha256="
+        }
+      }
+    },
+    {
+      "id": "fetch_diff",
+      "kind": "http.request",
+      "config": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/{{ inputs.pr_webhook.body.repository.full_name }}/pulls/{{ inputs.pr_webhook.body.pull_request.number }}/files",
+        "credential": "github",
+        "headers": {
+          "Accept": "application/vnd.github+json"
+        },
+        "timeout_ms": 20000
+      }
+    },
+    {
+      "id": "review",
+      "kind": "llm.call",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You are a senior engineer reviewing a pull request. Point out real issues only: correctness bugs, obvious performance pitfalls, security concerns, unclear naming. Do NOT praise code, do NOT nitpick formatting. If the diff looks fine, say so in one sentence.",
+        "prompt": "Review the following files from a pull request:",
+        "include_input": true
+      }
+    },
+    {
+      "id": "post_comment",
+      "kind": "http.request",
+      "config": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/{{ inputs.pr_webhook.body.repository.full_name }}/issues/{{ inputs.pr_webhook.body.pull_request.number }}/comments",
+        "credential": "github",
+        "headers": {
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "body": "🤖 **Automated review (Fortress Flow + Ollama)**\n\n{{ inputs.review.content }}"
+        },
+        "timeout_ms": 20000
+      }
+    }
+  ],
+  "edges": [
+    { "from": "pr_webhook", "to": "fetch_diff" },
+    { "from": "fetch_diff", "to": "review" },
+    { "from": "review", "to": "post_comment" },
+    { "from": "pr_webhook", "to": "post_comment" }
+  ]
+}

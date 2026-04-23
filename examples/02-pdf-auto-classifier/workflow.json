@@ -1,0 +1,50 @@
+{
+  "name": "pdf-auto-classifier",
+  "nodes": [
+    {
+      "id": "watch_inbox",
+      "kind": "trigger.filewatch",
+      "config": {
+        "path": "~/Inbox",
+        "glob": "*.pdf",
+        "debounce_ms": 500
+      }
+    },
+    {
+      "id": "extract_text",
+      "kind": "shell.exec",
+      "config": {
+        "command": "pdftotext \"{{ inputs.watch_inbox.path }}\" - | head -c 4000",
+        "description": "Extract text from {{ inputs.watch_inbox.filename }} (first 4000 chars)",
+        "image": "alpine:latest",
+        "timeout_secs": 30,
+        "memory_mb": 256,
+        "network": false
+      }
+    },
+    {
+      "id": "classify",
+      "kind": "llm.call",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You are a document classifier. Categorize the document into EXACTLY ONE of: invoice, contract, receipt, manual, report, letter, other. Respond with a single JSON object: {\"category\": \"...\", \"reason\": \"one short sentence\"}.",
+        "prompt": "Classify the document whose text is given in the upstream input.",
+        "format": "json",
+        "include_input": true
+      }
+    },
+    {
+      "id": "log_decision",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "PDF classified. To auto-sort into category folders, extend this workflow with a second shell.exec that reads the classification and runs `mv`."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "watch_inbox", "to": "extract_text" },
+    { "from": "extract_text", "to": "classify" },
+    { "from": "classify", "to": "log_decision" }
+  ]
+}

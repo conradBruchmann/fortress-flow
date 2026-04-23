@@ -1,0 +1,52 @@
+{
+  "name": "daily-hn-digest",
+  "nodes": [
+    {
+      "id": "daily_at_8am",
+      "kind": "trigger.cron",
+      "config": {
+        "expression": "0 8 * * *"
+      }
+    },
+    {
+      "id": "fetch_frontpage",
+      "kind": "http.request",
+      "config": {
+        "method": "GET",
+        "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=10",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "extract_stories",
+      "kind": "transform",
+      "config": {
+        "expression": ".inputs.fetch_frontpage.body_json.hits | map({title: .title, url: .url, points: .points, author: .author, comments: .num_comments})"
+      }
+    },
+    {
+      "id": "summarize",
+      "kind": "llm.stream",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You are a concise tech news analyst. Respond in structured bullet points, grouping stories by theme. No fluff.",
+        "prompt": "Summarize today's top 10 Hacker News stories (provided below as JSON) into a short digest. Group them into 3–5 thematic clusters (e.g. 'LLM & AI research', 'Rust ecosystem', 'Security'). For each cluster: a one-line summary + the single most relevant story's title and URL. End with a one-sentence mood-of-the-community observation.",
+        "include_input": true
+      }
+    },
+    {
+      "id": "log_result",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "HN digest done. See 'summarize' output for the text. To deliver via email / macOS notification / Slack, add a shell.exec or http.request node downstream."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "daily_at_8am", "to": "fetch_frontpage" },
+    { "from": "fetch_frontpage", "to": "extract_stories" },
+    { "from": "extract_stories", "to": "summarize" },
+    { "from": "summarize", "to": "log_result" }
+  ]
+}

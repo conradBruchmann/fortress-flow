@@ -1,0 +1,57 @@
+{
+  "name": "payment-processor",
+  "nodes": [
+    {
+      "id": "mollie_hook",
+      "kind": "trigger.webhook",
+      "config": {
+        "token": "REPLACE_WITH_32_CHAR_RANDOM_TOKEN",
+        "description": "Receives Mollie 'payment.paid' pings (Mollie POSTs just the payment id).",
+        "verify_signature": {
+          "secret": "REPLACE_WITH_MOLLIE_WEBHOOK_SECRET",
+          "header": "X-Mollie-Signature",
+          "algorithm": "sha256",
+          "prefix": ""
+        }
+      }
+    },
+    {
+      "id": "fetch_payment",
+      "kind": "http.request",
+      "config": {
+        "method": "GET",
+        "url": "https://api.mollie.com/v2/payments/{{ inputs.mollie_hook.body.id }}",
+        "credential": "mollie",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "extract",
+      "kind": "transform",
+      "config": {
+        "expression": ".inputs.fetch_payment.body_json | {id: .id, amount: .amount.value, currency: .amount.currency, method: .method, customer_email: (.metadata.email // \"\"), description: .description}"
+      }
+    },
+    {
+      "id": "receipt",
+      "kind": "template",
+      "config": {
+        "template": "Danke für Deine Zahlung, {{ inputs.extract.customer_email }}!\n\nBetrag: {{ inputs.extract.amount }} {{ inputs.extract.currency }}\nMethode: {{ inputs.extract.method }}\nReferenz: {{ inputs.extract.id }}\n\n{{ inputs.extract.description }}"
+      }
+    },
+    {
+      "id": "log_receipt",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "Receipt text ready. To actually send the email, add an http.request POST to your SMTP-bridge (SendGrid/Mailgun/Postmark) with a `mail` credential and the receipt template as the body."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "mollie_hook", "to": "fetch_payment" },
+    { "from": "fetch_payment", "to": "extract" },
+    { "from": "extract", "to": "receipt" },
+    { "from": "receipt", "to": "log_receipt" }
+  ]
+}

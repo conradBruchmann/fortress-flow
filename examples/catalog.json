@@ -1,0 +1,114 @@
+[
+  {
+    "slug": "01-daily-hn-digest",
+    "title": "Daily Hacker News digest",
+    "tagline": "Every morning: fetch the HN top stories, have the LLM summarize them.",
+    "trigger": "cron",
+    "audience": "Everyone",
+    "primitives": ["cron", "http", "llm.stream"]
+  },
+  {
+    "slug": "02-pdf-auto-classifier",
+    "title": "PDF auto-classifier",
+    "tagline": "Drop a PDF in ~/Inbox. pdftotext + LLM classify it into a fixed taxonomy.",
+    "trigger": "filewatch",
+    "audience": "Office SMB",
+    "primitives": ["filewatch", "shell", "llm.call"]
+  },
+  {
+    "slug": "03-github-ai-reviewer",
+    "title": "GitHub PR reviewer",
+    "tagline": "HMAC-verified webhook → fetch diff → senior-engineer LLM review → comment back on the PR.",
+    "trigger": "webhook",
+    "audience": "Developer",
+    "primitives": ["webhook", "http", "llm.call"]
+  },
+  {
+    "slug": "04-health-monitor",
+    "title": "Multi-endpoint health monitor",
+    "tagline": "Ping N endpoints in parallel, LLM names the likely culprit when something's off.",
+    "trigger": "cron",
+    "audience": "Ops / SRE",
+    "primitives": ["cron", "http", "transform", "llm"]
+  },
+  {
+    "slug": "05-meeting-summary",
+    "title": "Meeting recording → transcript → summary",
+    "tagline": "Drop an .m4a, Whisper transcribes it, LLM produces action items.",
+    "trigger": "filewatch",
+    "audience": "Knowledge worker",
+    "primitives": ["filewatch", "shell", "llm.stream"]
+  },
+  {
+    "slug": "06-log-anomaly",
+    "title": "Log anomaly detector with if-node gate",
+    "tagline": "Tail last 100 lines on every log change, alert only when the LLM flags an anomaly.",
+    "trigger": "filewatch",
+    "audience": "Ops / Security",
+    "primitives": ["filewatch", "shell", "llm", "if", "log"]
+  },
+  {
+    "slug": "07-payment-processor",
+    "title": "Mollie / Stripe payment processor",
+    "tagline": "Signed webhook → fetch full payment → generate receipt via MiniJinja template.",
+    "trigger": "webhook",
+    "audience": "E-commerce",
+    "primitives": ["webhook", "http", "transform", "template"]
+  },
+  {
+    "slug": "08-invoice-ocr",
+    "title": "Invoice OCR → accounting system",
+    "tagline": "Drop an invoice PDF, LLM extracts fields as strict JSON, POST to DATEV/Lexware/Xero.",
+    "trigger": "filewatch",
+    "audience": "SMB",
+    "primitives": ["filewatch", "shell", "llm", "http"]
+  },
+  {
+    "slug": "09a-rag-ingestion",
+    "title": "Local RAG — ingestion",
+    "tagline": "Ingest markdown docs into the built-in vector store on every file change.",
+    "trigger": "filewatch",
+    "audience": "Knowledge",
+    "primitives": ["filewatch", "shell", "llm.embed", "vector.upsert"]
+  },
+  {
+    "slug": "09b-rag-query",
+    "title": "Local RAG — chat with your docs",
+    "tagline": "Grounded chat over the local vector store. Your docs never leave the machine.",
+    "trigger": "manual",
+    "audience": "Knowledge",
+    "primitives": ["manual", "llm.embed", "vector.query", "template", "llm.stream"]
+  },
+  {
+    "slug": "10-security-alert-enricher",
+    "title": "Security alert enricher",
+    "tagline": "Sentry / Grafana / Falco webhook → LLM produces a SecOps-style triage note.",
+    "trigger": "webhook",
+    "audience": "SecOps",
+    "primitives": ["webhook", "llm", "shell"]
+  },
+  {
+    "slug": "11-n8n-importer",
+    "title": "n8n workflow importer",
+    "tagline": "Paste an n8n export JSON, LLM rewrites it as a Fortress Flow DAG.",
+    "trigger": "manual",
+    "audience": "n8n migrants",
+    "primitives": ["manual", "llm.call", "transform"]
+  },
+  {
+    "slug": "12-mail-triage",
+    "title": "Mail triage",
+    "tagline": "IMAP-poll → LLM classifies urgent/info/spam → if-gated alert.",
+    "trigger": "mail",
+    "audience": "Everyone",
+    "primitives": ["trigger.mail", "llm.call", "if", "log"]
+  },
+  {
+    "slug": "13-daily-mail-digest",
+    "title": "Daily mail digest",
+    "tagline": "Cron-driven IMAP batch fetch + LLM summary + HTML report on disk.",
+    "trigger": "cron",
+    "audience": "Everyone",
+    "primitives": ["cron", "imap.fetch", "llm.call", "template", "shell"]
+  }
+]

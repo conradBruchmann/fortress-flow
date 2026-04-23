@@ -1,0 +1,56 @@
+{
+  "name": "rag-ingestion",
+  "nodes": [
+    {
+      "id": "watch_knowledge",
+      "kind": "trigger.filewatch",
+      "config": {
+        "path": "~/knowledge",
+        "glob": "*.md",
+        "debounce_ms": 500,
+        "recursive": false
+      }
+    },
+    {
+      "id": "read_file",
+      "kind": "shell.exec",
+      "config": {
+        "command": "latest=$(ls -t ~/knowledge/*.md 2>/dev/null | head -1); [ -f \"$latest\" ] && cat \"$latest\"",
+        "description": "Read the most-recently-modified markdown file in ~/knowledge",
+        "image": "alpine:latest",
+        "timeout_secs": 10,
+        "memory_mb": 128,
+        "network": false
+      }
+    },
+    {
+      "id": "embed",
+      "kind": "llm.embed",
+      "config": {
+        "model": "nomic-embed-text",
+        "prefix": "search_document: "
+      }
+    },
+    {
+      "id": "store",
+      "kind": "vector.upsert",
+      "config": {
+        "collection": "knowledge"
+      }
+    },
+    {
+      "id": "log_ingest",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "Document ingested into the `knowledge` collection. Query it with example 09b."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "watch_knowledge", "to": "read_file" },
+    { "from": "read_file", "to": "embed" },
+    { "from": "embed", "to": "store" },
+    { "from": "store", "to": "log_ingest" }
+  ]
+}

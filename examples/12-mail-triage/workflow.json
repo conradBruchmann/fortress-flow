@@ -1,0 +1,60 @@
+{
+  "name": "mail-triage",
+  "nodes": [
+    {
+      "id": "inbox",
+      "kind": "trigger.mail",
+      "config": {
+        "host": "imap.fastmail.com",
+        "port": 993,
+        "credential": "mail_basic",
+        "folder": "INBOX",
+        "poll_interval_secs": 120,
+        "tls": true
+      }
+    },
+    {
+      "id": "classify",
+      "kind": "llm.call",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You triage incoming email. Respond with EXACTLY ONE word: `urgent` (needs attention today), `info` (FYI / newsletter / transactional), or `spam` (unwanted).",
+        "prompt": "Subject: {{ inputs.inbox.subject }}\n\nFrom: {{ inputs.inbox.from }}\n\nBody:\n{{ inputs.inbox.body_text | default('', true) | truncate(1500) }}",
+        "format": "text",
+        "include_input": false
+      }
+    },
+    {
+      "id": "is_urgent",
+      "kind": "if",
+      "config": {
+        "expression": "inputs.classify.content | lower == 'urgent'"
+      }
+    },
+    {
+      "id": "alert_urgent",
+      "kind": "log",
+      "config": {
+        "level": "warn",
+        "message": "⚠ URGENT mail (uid {{ inputs.inbox.uid }}) from {{ inputs.inbox.from }}: {{ inputs.inbox.subject }}"
+      }
+    },
+    {
+      "id": "log_routine",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "mail (uid {{ inputs.inbox.uid }}) classified as {{ inputs.classify.content }} — {{ inputs.inbox.subject }}"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "inbox", "to": "classify" },
+    { "from": "classify", "to": "is_urgent" },
+    { "from": "inbox", "to": "alert_urgent" },
+    { "from": "is_urgent", "to": "alert_urgent", "branch": "true" },
+    { "from": "inbox", "to": "log_routine" },
+    { "from": "classify", "to": "log_routine" },
+    { "from": "is_urgent", "to": "log_routine", "branch": "false" }
+  ]
+}

@@ -1,0 +1,49 @@
+[package]
+name = "ff-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "fortress-flow"
+path = "src/main.rs"
+
+[dependencies]
+ff-core.workspace = true
+ff-nodes.workspace = true
+ff-executor.workspace = true
+ff-planner.workspace = true
+ff-ollama.workspace = true
+
+anyhow.workspace = true
+axum.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+rust-embed.workspace = true
+mime_guess.workspace = true
+directories.workspace = true
+futures.workspace = true
+uuid.workspace = true
+time.workspace = true
+tokio-cron-scheduler.workspace = true
+notify.workspace = true
+notify-debouncer-mini.workspace = true
+imap.workspace = true
+native-tls.workspace = true
+mail-parser.workspace = true
+dirs.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+sha1.workspace = true
+aes-gcm.workspace = true
+rand.workspace = true
+base64.workspace = true
+async-trait.workspace = true

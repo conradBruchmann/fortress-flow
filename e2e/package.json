@@ -1,0 +1,19 @@
+{
+  "name": "fortress-flow-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "install-browsers": "playwright install chromium",
+    "record": "playwright test",
+    "record:planner": "playwright test specs/01-planner.spec.ts",
+    "record:gallery": "playwright test specs/02-gallery.spec.ts",
+    "record:editor": "playwright test specs/03-editor.spec.ts",
+    "record:approval": "playwright test specs/04-approval.spec.ts",
+    "to-mp4": "bash scripts/to-mp4.sh",
+    "to-gif": "bash scripts/to-gif.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "name": "log-anomaly-detector",
+  "nodes": [
+    {
+      "id": "watch_log",
+      "kind": "trigger.filewatch",
+      "config": {
+        "path": "/var/log/app",
+        "glob": "*.log",
+        "debounce_ms": 2000
+      }
+    },
+    {
+      "id": "tail_window",
+      "kind": "shell.exec",
+      "config": {
+        "command": "tail -n 100 \"{{ inputs.watch_log.path }}\"",
+        "description": "Grab the last 100 lines of {{ inputs.watch_log.filename }}.",
+        "image": "alpine:latest",
+        "timeout_secs": 10,
+        "memory_mb": 128,
+        "network": false
+      }
+    },
+    {
+      "id": "detect",
+      "kind": "llm.call",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You analyze application log excerpts for anomalies. If you see a clear problem (crash, spike of errors, unusual pattern, high latency), describe it in ONE sentence and rate severity on a 1-5 scale. If nothing stands out, respond exactly: `OK`. Do not speculate beyond the log content.",
+        "prompt": "Log excerpt:",
+        "include_input": true
+      }
+    },
+    {
+      "id": "is_anomaly",
+      "kind": "if",
+      "config": {
+        "expression": "inputs.detect.content != 'OK'"
+      }
+    },
+    {
+      "id": "alert",
+      "kind": "log",
+      "config": {
+        "level": "warn",
+        "message": "⚠ ANOMALY: {{ inputs.detect.content }}"
+      }
+    },
+    {
+      "id": "quiet_log",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "✓ Log window clean ({{ inputs.tail_window.stdout | length }} bytes reviewed)."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "watch_log", "to": "tail_window" },
+    { "from": "tail_window", "to": "detect" },
+    { "from": "detect", "to": "is_anomaly" },
+    { "from": "is_anomaly", "to": "alert", "branch": "true" },
+    { "from": "detect", "to": "alert" },
+    { "from": "is_anomaly", "to": "quiet_log", "branch": "false" },
+    { "from": "tail_window", "to": "quiet_log" }
+  ]
+}

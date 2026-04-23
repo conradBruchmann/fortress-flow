@@ -1,0 +1,74 @@
+{
+  "name": "health-monitor",
+  "nodes": [
+    {
+      "id": "every_5_min",
+      "kind": "trigger.cron",
+      "config": {
+        "expression": "*/5 * * * *"
+      }
+    },
+    {
+      "id": "check_api",
+      "kind": "http.request",
+      "config": {
+        "method": "GET",
+        "url": "https://api.example.com/health",
+        "timeout_ms": 10000
+      }
+    },
+    {
+      "id": "check_db",
+      "kind": "http.request",
+      "config": {
+        "method": "GET",
+        "url": "https://db.example.com/ping",
+        "timeout_ms": 10000
+      }
+    },
+    {
+      "id": "check_queue",
+      "kind": "http.request",
+      "config": {
+        "method": "GET",
+        "url": "https://queue.example.com/status",
+        "timeout_ms": 10000
+      }
+    },
+    {
+      "id": "collect",
+      "kind": "transform",
+      "config": {
+        "expression": ".inputs | to_entries | map({endpoint: .key, status: .value.status, healthy: (.value.status == 200)})"
+      }
+    },
+    {
+      "id": "diagnose",
+      "kind": "llm.call",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You analyze service-health check results. If everything is healthy, respond with the single word OK. Otherwise, list the unhealthy endpoints and give one likely cause each — brief, no fluff.",
+        "prompt": "Health check results:",
+        "include_input": true
+      }
+    },
+    {
+      "id": "log_status",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "Health check complete. To page on-call on failure: add a second shell.exec or http.request after this node, gated by a transform that checks whether any status != 200."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "every_5_min", "to": "check_api" },
+    { "from": "every_5_min", "to": "check_db" },
+    { "from": "every_5_min", "to": "check_queue" },
+    { "from": "check_api", "to": "collect" },
+    { "from": "check_db", "to": "collect" },
+    { "from": "check_queue", "to": "collect" },
+    { "from": "collect", "to": "diagnose" },
+    { "from": "diagnose", "to": "log_status" }
+  ]
+}

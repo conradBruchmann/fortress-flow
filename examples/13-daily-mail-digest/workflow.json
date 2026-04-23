@@ -1,0 +1,61 @@
+{
+  "name": "daily-mail-digest",
+  "nodes": [
+    {
+      "id": "every_morning",
+      "kind": "trigger.cron",
+      "config": {
+        "expression": "0 7 * * *"
+      }
+    },
+    {
+      "id": "fetch_inbox",
+      "kind": "imap.fetch",
+      "config": {
+        "host": "imap.fastmail.com",
+        "port": 993,
+        "credential": "mail_basic",
+        "folder": "INBOX",
+        "since": "24h",
+        "limit": 50
+      }
+    },
+    {
+      "id": "summarize",
+      "kind": "llm.call",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You produce a crisp morning email digest. For each message, output one line: '- <from> — <subject>: <one-sentence summary>'. Group under two headers: 'ACTION REQUIRED' (replies needed, explicit asks) and 'FOR INFORMATION' (newsletters, notifications). Skip obvious spam. Keep the total under 40 lines.",
+        "prompt": "Messages from the last 24 hours ({{ inputs.fetch_inbox.count }} total):\n\n{% for m in inputs.fetch_inbox.messages %}---\nFrom: {{ m.from }}\nSubject: {{ m.subject }}\nBody: {{ m.body_text | default('', true) | truncate(500) }}\n{% endfor %}",
+        "include_input": false
+      }
+    },
+    {
+      "id": "as_html",
+      "kind": "template",
+      "config": {
+        "template": "<!doctype html>\n<html><head><meta charset='utf-8'><title>Inbox digest {{ inputs.every_morning.fired_at }}</title>\n<style>body{font:14px/1.5 system-ui,sans-serif;max-width:720px;margin:2em auto;padding:0 1em;color:#0f172a}h2{color:#334155;border-bottom:1px solid #e2e8f0;padding-bottom:4px;margin-top:2em}pre{white-space:pre-wrap}</style>\n</head><body>\n<h1>Inbox digest — {{ inputs.every_morning.fired_at }}</h1>\n<p>{{ inputs.fetch_inbox.count }} messages fetched from the last 24h.</p>\n<pre>{{ inputs.summarize.content }}</pre>\n</body></html>"
+      }
+    },
+    {
+      "id": "write_report",
+      "kind": "shell.exec",
+      "config": {
+        "command": "mkdir -p /tmp/mail-digest && echo '{{ inputs.as_html }}' > /tmp/mail-digest/$(date +%Y-%m-%d).html",
+        "description": "Save the HTML digest to /tmp/mail-digest/<date>.html",
+        "image": "alpine:latest",
+        "timeout_secs": 5,
+        "memory_mb": 64,
+        "network": false
+      }
+    }
+  ],
+  "edges": [
+    { "from": "every_morning", "to": "fetch_inbox" },
+    { "from": "fetch_inbox", "to": "summarize" },
+    { "from": "every_morning", "to": "as_html" },
+    { "from": "fetch_inbox", "to": "as_html" },
+    { "from": "summarize", "to": "as_html" },
+    { "from": "as_html", "to": "write_report" }
+  ]
+}

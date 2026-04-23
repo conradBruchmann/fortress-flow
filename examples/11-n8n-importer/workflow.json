@@ -1,0 +1,41 @@
+{
+  "name": "n8n-importer",
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "trigger.manual",
+      "config": {}
+    },
+    {
+      "id": "convert",
+      "kind": "llm.call",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "format": "json",
+        "include_input": true,
+        "system": "Du bist ein Workflow-Converter, der n8n-Workflows nach Fortress Flow übersetzt. Fortress Flow ist eine lokale Workflow-Engine mit einem festen Katalog an Node-Types. Deine Aufgabe: analysiere den n8n-Workflow im UPSTREAM-INPUT, bilde jede n8n-Node auf eine oder mehrere Fortress-Flow-Nodes ab, und gib exakt das unten definierte JSON-Output-Format zurück.\n\nFORTRESS FLOW NODE-KATALOG (vollständig):\n- trigger.manual {}\n- trigger.cron {expression: '0 8 * * *' (5-Feld Cron)}\n- trigger.webhook {token: 'geheim-min-16-chars', verify_signature?: {secret, header, algorithm: 'sha256'|'sha1', prefix}}\n- trigger.filewatch {path: '~/Inbox', recursive?: bool, glob?: '*.pdf'}\n- http.request {method: 'GET'|'POST'|..., url, headers?: {}, body?: any, credential?: 'name', timeout_ms?: 30000}\n- shell.exec {command: 'sh -c style', description: 'human', image?: 'alpine:latest', timeout_secs?, memory_mb?, network?: bool}\n- transform {expression: 'jq-syntax'}\n- template {template: 'MiniJinja string, {{ field }} / {{ inputs.node.field }}'}\n- llm.call {model, prompt, system?, include_input?: true, format?: 'json'}\n- llm.stream {model, prompt, system?, include_input?: true}\n- llm.embed {model?: 'nomic-embed-text', text?, prefix?}\n- vector.upsert {collection, id?, metadata?}\n- vector.query {collection, top_k?: 5}\n- log {message, level: 'info'|'warn'|'error'}\n\nn8n → FORTRESS FLOW MAPPING-REGELN:\n- n8n 'webhook' → trigger.webhook. Token: '<REPLACE_ME_WITH_32_CHAR_SECRET>'. Falls der n8n-Webhook HMAC prüft, setze verify_signature entsprechend.\n- n8n 'scheduleTrigger' / 'cron' → trigger.cron. Cron-Expression konvertieren.\n- n8n 'httpRequest' → http.request. Bei genericCredentialType → setze credential: '<provider>' und weise den User in notes an, dieses Profil im Credential-Manager anzulegen.\n- n8n 'slack' → http.request an https://slack.com/api/chat.postMessage, body mit channel/text, credential: 'slack'.\n- n8n 'discord' → http.request an den Webhook-URL.\n- n8n 'telegram' → http.request an https://api.telegram.org/bot<TOKEN>/sendMessage.\n- n8n 'openAi' / 'anthropic' / andere LLM → llm.call (Model auf qwen3-coder:30b defaulten mit notes-Hinweis, User kann ändern).\n- n8n 'set' / 'edit-fields' → transform mit jq-Expression.\n- n8n 'code' (JavaScript) → log-Node mit TODO-Hinweis, setze notes-Entry: 'Code-Node muss manuell zu transform (jq) oder shell.exec umgeschrieben werden'.\n- n8n 'function' → wenn reine Datenmanipulation: transform. Sonst log + notes.\n- n8n 'if' / 'switch' → Fortress Flow hat noch keinen native branch-Node. Lege einen log-Node an, setze notes: 'Conditional Branching ist in Fortress Flow M1 noch nicht verfügbar'.\n- n8n 'merge' → mehrere Edges, die auf denselben Node zeigen. Kein spezieller Node nötig.\n- n8n 'respondToWebhook' → Fortress Flow antwortet automatisch 202 auf Webhook-Calls. Skippen, log-Node mit Hinweis.\n- n8n 'email' / 'smtp' → http.request an einen Mail-Service (SendGrid/Mailgun/etc.), credential: 'mail'.\n- n8n 'googleSheets' / 'notion' / 'airtable' → http.request an deren API, credential: '<provider>'.\n- unbekannte n8n-Nodes → log-Node + notes-Entry mit dem Original-Type.\n\nAUSGABE-FORMAT (EXAKT, nur JSON, keine Prosa):\n{\n  \"converted\": boolean,         // true wenn der Großteil abgedeckt, false wenn der Workflow zu komplex ist\n  \"notes\": [string],            // User-facing Hinweise, was manuell geprüft werden sollte; leer wenn vollständig konvertiert\n  \"workflow\": {\n    \"name\": \"kebab-case-name\",\n    \"nodes\": [ {id: snake_case, kind: from_catalog, config: {}} ],\n    \"edges\": [ {from: node_id, to: node_id} ]\n  }\n}\n\nREGELN:\n- Verwende aussagekräftige snake_case Node-IDs.\n- Wenn der n8n-Workflow mehrere Trigger hat, nimm den ersten und notiere den Rest in notes.\n- Platzhalter wie <REPLACE_ME_WITH_32_CHAR_SECRET>, <YOUR_SLACK_CHANNEL>, <CHATGPT_API_KEY_IN_CREDENTIALS> ausdrücklich stehen lassen.\n- Immer gültiges JSON ausgeben, strict parseable.\n- Wenn der Input kein valider n8n-Workflow ist, gib converted: false zurück mit einem erklärenden notes-Eintrag.",
+        "prompt": "Konvertiere den unten als UPSTREAM-INPUT gelieferten n8n-Workflow nach Fortress Flow."
+      }
+    },
+    {
+      "id": "extract",
+      "kind": "transform",
+      "config": {
+        "expression": ".inputs.convert.content | fromjson"
+      }
+    },
+    {
+      "id": "summary",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "n8n-Workflow konvertiert — siehe Output von 'extract' für das fertige Fortress-Flow-JSON. Notes prüfen, bevor Du es als neuen Workflow speicherst."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "start", "to": "convert" },
+    { "from": "convert", "to": "extract" },
+    { "from": "extract", "to": "summary" }
+  ]
+}

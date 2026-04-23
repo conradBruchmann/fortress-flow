@@ -1,0 +1,50 @@
+{
+  "name": "meeting-summary",
+  "nodes": [
+    {
+      "id": "watch_recordings",
+      "kind": "trigger.filewatch",
+      "config": {
+        "path": "~/Recordings",
+        "glob": "*.m4a",
+        "debounce_ms": 1000
+      }
+    },
+    {
+      "id": "transcribe",
+      "kind": "shell.exec",
+      "config": {
+        "command": "whisper \"{{ inputs.watch_recordings.path }}\" --model small --output_format txt --output_dir /tmp && cat \"/tmp/{{ inputs.watch_recordings.filename | replace('.m4a', '.txt') }}\"",
+        "description": "Transcribe {{ inputs.watch_recordings.filename }} via OpenAI Whisper (local). Expects the image to have whisper installed.",
+        "image": "ff-sandbox-whisper",
+        "timeout_secs": 600,
+        "memory_mb": 4096,
+        "network": false
+      }
+    },
+    {
+      "id": "summarize",
+      "kind": "llm.stream",
+      "config": {
+        "model": "qwen3-coder:30b",
+        "system": "You are a professional meeting-notes writer. Produce: (1) a 3-bullet summary, (2) a list of concrete action items with an owner if named in the transcript, (3) open questions.",
+        "prompt": "Summarize the following meeting transcript:",
+        "include_input": true
+      }
+    },
+    {
+      "id": "log_summary",
+      "kind": "log",
+      "config": {
+        "level": "info",
+        "message": "Meeting summary generated for {{ inputs.watch_recordings.filename }}. To persist on disk, add a shell.exec that writes {{ inputs.summarize.content | length }} chars to a dated filename (pending: shell.exec host-volume mount)."
+      }
+    }
+  ],
+  "edges": [
+    { "from": "watch_recordings", "to": "transcribe" },
+    { "from": "transcribe", "to": "summarize" },
+    { "from": "summarize", "to": "log_summary" },
+    { "from": "watch_recordings", "to": "log_summary" }
+  ]
+}

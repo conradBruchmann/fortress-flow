@@ -1,0 +1,32 @@
+[package]
+name = "ff-nodes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ff-core.workspace = true
+ff-ollama.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+time.workspace = true
+futures-util.workspace = true
+jaq-interpret.workspace = true
+jaq-core.workspace = true
+jaq-std.workspace = true
+jaq-parse.workspace = true
+minijinja.workspace = true
+sqlx.workspace = true
+uuid.workspace = true
+imap.workspace = true
+native-tls.workspace = true
+mail-parser.workspace = true
+
+[dev-dependencies]
+tokio-util.workspace = true
